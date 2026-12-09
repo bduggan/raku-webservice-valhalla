@@ -1,0 +1,25 @@
+#!raku
+use Test;
+use JSON::Fast;
+use HTTP::Tiny;
+use WebService::Valhalla;
+plan 7;
+
+my $args;
+HTTP::Tiny.^find_method('post').wrap: -> |a {
+  $args = a;
+  { content => '{"type":"FeatureCollection"}'.encode, status => 200 }
+};
+
+my \v = WebService::Valhalla.new: url => 'http://example.test';
+my @locations = %( lat => '1', lon => '2', type => 'break' ),;
+my $res = v.isochrone: :@locations, time-minutes => [10, 20], colors => <aa bb>;
+is $res<type>, 'FeatureCollection', 'parsed response';
+is $args[1], 'http://example.test/isochrone', 'url';
+my $p = from-json $args<content>;
+is $p<contours>.map(*<time>).join(','), '10,20', 'contours';
+is $p<contours>[1]<color>, 'bb', 'color';
+is-deeply $p<locations>[0], %( lat => 1, lon => 2, type => 'break' ), 'location';
+is $p<date_time><type>, 0, 'date_time';
+
+like v.isochrone(:@locations, time-minutes => [10], :raw), /FeatureCollection/, 'raw string';
