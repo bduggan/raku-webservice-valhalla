@@ -13,7 +13,7 @@ jobs:
     strategy:
       matrix:
         os:
-          - macos-latest
+          - macos-15
         raku-version:
           - 'latest'
     runs-on: ${{ matrix.os }}
