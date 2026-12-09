@@ -27,9 +27,13 @@ SYNOPSIS
 DESCRIPTION
 ===========
 
-A thin wrapper around the [Valhalla API](https://valhalla.github.io/valhalla/api/).
+This is a thin wrapper around the [API](https://valhalla.github.io/valhalla/api/) for the [Valhalla](https://github.com/valhalla/valhalla) routing engine.
 
-For all the endpoints, pass `:raw` to get the raw response, otherwise the JSON is parsed. Errors are soft failures.
+It has a generic `request` method, and convenient methods for many endpoints.
+
+Pass `:raw` to get the raw response, otherwise the JSON is parsed.
+
+Errors are soft failures.
 
 Underscores are converted to dashes in the parameters (e.g. `:costing-options` is `costing_options`).
 
@@ -50,7 +54,7 @@ status
 
     v.status: :$verbose, :$raw;
 
-Send a request to /status See [Status API](https://valhalla.github.io/valhalla/api/status/api-reference/).
+Send a request to `/status`. See [Status API](https://valhalla.github.io/valhalla/api/status/api-reference/).
 
 request
 -------
@@ -87,4 +91,9 @@ locate
     v.locate: :@locations, :$costing, :$verbose, :$raw;
 
 Snap locations to the road network. [Locate API](https://valhalla.github.io/valhalla/api/locate/api-reference/)
+
+AUTHOR
+======
+
+Brian Duggan
 

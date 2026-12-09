@@ -115,9 +115,13 @@ WebService::Valhalla - Interface to the Valhalla routing engine HTTP API
 
 =head1 DESCRIPTION
 
-A thin wrapper around the L<Valhalla API|https://valhalla.github.io/valhalla/api/>.
+This is a thin wrapper around the L<API|https://valhalla.github.io/valhalla/api/> for the
+L<Valhalla|https://github.com/valhalla/valhalla> routing engine.
 
-For all the endpoints, pass C<:raw> to get the raw response, otherwise the JSON is parsed.
+It has a generic C<request> method, and convenient methods for many endpoints.
+
+Pass C<:raw> to get the raw response, otherwise the JSON is parsed.
+
 Errors are soft failures.
 
 Underscores are converted to dashes in the parameters (e.g. C<:costing-options> is C<costing_options>).
@@ -136,7 +140,7 @@ For debug output, add this to the top of a file:
 
   v.status: :$verbose, :$raw;
 
-Send a request to /status See L<Status API|https://valhalla.github.io/valhalla/api/status/api-reference/>.
+Send a request to C</status>. See L<Status API|https://valhalla.github.io/valhalla/api/status/api-reference/>.
 
 =head2 request
 
@@ -168,5 +172,9 @@ Matrix of sources to targets, see L<Matrix API|https://valhalla.github.io/valhal
   v.locate: :@locations, :$costing, :$verbose, :$raw;
 
 Snap locations to the road network. L<Locate API|https://valhalla.github.io/valhalla/api/locate/api-reference/>
+
+=head1 AUTHOR
+
+Brian Duggan
 
 =end pod
