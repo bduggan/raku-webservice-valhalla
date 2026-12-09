@@ -122,6 +122,10 @@ Errors are soft failures.
 
 Underscores are converted to dashes in the parameters (e.g. C<:costing-options> is C<costing_options>).
 
+For debug output, add this to the top of a file:
+
+  use Log::Async <debug>;
+
 =head1 ATTRIBUTES
 
 =item C<url> - base URL

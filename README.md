@@ -33,6 +33,10 @@ For all the endpoints, pass `:raw` to get the raw response, otherwise the JSON i
 
 Underscores are converted to dashes in the parameters (e.g. `:costing-options` is `costing_options`).
 
+For debug output, add this to the top of a file:
+
+    use Log::Async <debug>;
+
 ATTRIBUTES
 ==========
 
