@@ -1,6 +1,6 @@
 #!raku
 
-class WebService::Valhalla {
+unit class WebService::Valhalla;
 
 use HTTP::Tiny;
 use Log::Async;
@@ -8,27 +8,21 @@ use JSON::Fast;
 
 logger.untapped-ok = True;
 
-has $.url = 'https://valhalla1.openstreetmap.de';
+has Str:D $.url is required;
+
 has $.ua = HTTP::Tiny.new: agent => 'Raku WebService::Valhalla',
                            default-headers => %( :content-type<application/json>, :accept<application/json> );
-has $.logger = logger;
 
 method request($path, %payload = %(), Bool :$raw) {
   my $url = $.url ~ '/' ~ $path.subst: /^'/'/;
   my $content = to-json %payload, :!pretty;
-  trace "POST $url";
-  debug "curl -X POST -H 'Content-Type: application/json' -H 'Accept: application/json' --data '$content' '$url'";
+  debug "POST $url";
   my $start = now;
   my $response = $.ua.post: $url, :$content;
   debug "time taken: { now - $start } seconds";
   my $body = $response<content>.decode;
   fail "Request failed: $response<status> $response<reason> $body" unless $response<status> == 200;
   $raw ?? $body !! from-json $body;
-}
-
-# Coordinates often arrive as strings (e.g. from the command line); Valhalla wants numbers.
-sub locs(@locations) {
-  @locations.map: { %( |$_, lat => +.<lat>, lon => +.<lon> ) }
 }
 
 method isochrone(
@@ -47,7 +41,7 @@ method isochrone(
     %( time => +$t, |( color => @colors[ $i % @colors ] if @colors ) )
   }
   self.request: 'isochrone', :$raw, %(
-    locations => locs(@locations), :@contours, :$costing, :$denoise, :$generalize, :$polygons,
+    :@locations, :@contours, :$costing, :$denoise, :$generalize, :$polygons,
     |( costing_options => %costing-options if %costing-options ),
     |( date_time => %date-time if %date-time ),
   );
@@ -63,7 +57,7 @@ method route(
   Bool :$raw
 ) {
   self.request: 'route', :$raw, %(
-    locations => locs(@locations), :$costing,
+    :@locations, :$costing,
     directions_options => %( :$units, |( :$language with $language ) ),
     |( costing_options => %costing-options if %costing-options ),
     |( date_time => %date-time if %date-time ),
@@ -80,7 +74,7 @@ method sources-to-targets(
   Bool :$raw
 ) {
   self.request: 'sources_to_targets', :$raw, %(
-    sources => locs(@sources), targets => locs(@targets), :$costing, :$units,
+    :@sources, :@targets, :$costing, :$units,
     |( costing_options => %costing-options if %costing-options ),
     |( date_time => %date-time if %date-time ),
   );
@@ -88,7 +82,7 @@ method sources-to-targets(
 
 method locate(:@locations!, :$costing = 'auto', Bool :$verbose, Bool :$raw) {
   self.request: 'locate', :$raw, %(
-    locations => locs(@locations), :$costing, |( :verbose if $verbose ),
+    :@locations, :$costing, |( :verbose if $verbose ),
   );
 }
 
@@ -116,96 +110,59 @@ WebService::Valhalla - Interface to the Valhalla routing engine HTTP API
   my $matrix  = v.sources-to-targets: sources => [ @locations[0], ], targets => [ @locations[1], ];
   say v.status;
 
-  # any endpoint, with a payload as described in the Valhalla docs
+  # any endpoint
   my $heights = v.request: 'height', %( shape => [ @locations[0], ] );
 
 =head1 DESCRIPTION
 
 A thin wrapper around the L<Valhalla API|https://valhalla.github.io/valhalla/api/>.
 
-Locations are always given as a list of hashes with C<lat> and C<lon> keys.
-Other keys (e.g. C<type>, C<heading>) are passed through to Valhalla.
+For all the endpoints, pass C<:raw> to get the raw response, otherwise the JSON is parsed.
+Errors are soft failures.
 
-Every method returns the parsed JSON response.  Pass C<:raw> to get the
-response body as a string instead.  Requests that do not succeed return a
-C<Failure>.
-
-Named arguments use kebab-case and correspond to the snake_case
-parameters in the Valhalla docs (e.g. C<:costing-options> is C<costing_options>).
-
-=head1 EXPORTS
-
-  use WebService::Valhalla 'vh';
-  use WebService::Valhalla 'vh', '-debug';        # log to stderr
-  use WebService::Valhalla 'vh', 'http://...';    # custom url
+Underscores are converted to dashes in the parameters (e.g. C<:costing-options> is C<costing_options>).
 
 =head1 ATTRIBUTES
 
-=item C<url> - base URL (default C<https://valhalla1.openstreetmap.de>)
+=item C<url> - base URL
 
 =head1 METHODS
+
+=head2 status
+
+  v.status: :$verbose, :$raw;
+
+Send a request to /status See L<Status API|https://valhalla.github.io/valhalla/api/status/api-reference/>.
+
+=head2 request
+
+  v.request: $path, %payload, :$raw;
+
+Send a generic request to C<$path> e.g. C<'/route'>)
 
 =head2 route
 
   v.route: :@locations, :$costing, :%costing-options, :$units, :$language, :%date-time, :$raw;
 
-Directions between two or more locations.  The route is in C<< <trip> >>.
-C<:units> and C<:language> are sent as C<directions_options>.
-Defaults: C<costing> is C<auto>, C<units> is C<kilometers>.
-
-L<Route API|https://valhalla.github.io/valhalla/api/route/api-reference/>
+Get a route. See L<Route API|https://valhalla.github.io/valhalla/api/route/api-reference/>
 
 =head2 isochrone
 
   v.isochrone: :@locations, :@time-minutes, :@colors, :$costing, :%costing-options,
                :$denoise, :$generalize, :$polygons, :%date-time, :$raw;
 
-GeoJSON contours reachable within each of C<:time-minutes>.  C<:colors> are
-hex colors without C<#>, one per contour (cycled).  Defaults: C<costing> is C<auto>,
-C<denoise> is 1, C<generalize> is 0, C<polygons> is True, C<date-time> is C<%( type => 0 )>
-(depart now).
-
-L<Isochrone API|https://valhalla.github.io/valhalla/api/isochrone/api-reference/>
+Get an isochrone.  See L<Isochrone API|https://valhalla.github.io/valhalla/api/isochrone/api-reference/>
 
 =head2 sources-to-targets
 
   v.sources-to-targets: :@sources, :@targets, :$costing, :%costing-options, :$units, :%date-time, :$raw;
 
-Travel time and distance matrix.  The matrix is in C<< <sources_to_targets> >>.
-
-L<Matrix API|https://valhalla.github.io/valhalla/api/matrix/api-reference/>
+Matrix of sources to targets, see L<Matrix API|https://valhalla.github.io/valhalla/api/matrix/api-reference/>
 
 =head2 locate
 
   v.locate: :@locations, :$costing, :$verbose, :$raw;
 
-Snap locations to the road network.  Returns one result per location.
-
-L<Locate API|https://valhalla.github.io/valhalla/api/locate/api-reference/>
-
-=head2 status
-
-  v.status: :$verbose, :$raw;
-
-Server version and available actions.
-
-L<Status API|https://valhalla.github.io/valhalla/api/status/api-reference/>
-
-=head2 request
-
-  v.request: $path, %payload, :$raw;
-
-POST C<%payload> as JSON to C<$path> (e.g. C<'route'> or C<'/route'>) and
-return the response.  Use this for endpoints without a dedicated method.
+Snap locations to the road network. L<Locate API|https://valhalla.github.io/valhalla/api/locate/api-reference/>
 
 =end pod
-
-}
-
-sub EXPORT($name = Nil, *@args) {
-  return %( ) without $name;
-  my $url = @args.first(* ~~ /^http/);
-  my $obj = $url ?? WebService::Valhalla.new(:$url) !! WebService::Valhalla.new;
-  $obj.logger.send-to: $*ERR if @args.first: * eq '-debug';
-  %( $name => $obj );
-}

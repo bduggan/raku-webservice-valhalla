@@ -1,3 +1,6 @@
+[![Actions Status](https://github.com/bduggan/raku-webservice-valhalla/actions/workflows/linux.yml/badge.svg)](https://github.com/bduggan/raku-webservice-valhalla/actions/workflows/linux.yml)
+[![Actions Status](https://github.com/bduggan/raku-webservice-valhalla/actions/workflows/macos.yml/badge.svg)](https://github.com/bduggan/raku-webservice-valhalla/actions/workflows/macos.yml)
+
 NAME
 ====
 
@@ -18,7 +21,7 @@ SYNOPSIS
     my $matrix  = v.sources-to-targets: sources => [ @locations[0], ], targets => [ @locations[1], ];
     say v.status;
 
-    # any endpoint, with a payload as described in the Valhalla docs
+    # any endpoint
     my $heights = v.request: 'height', %( shape => [ @locations[0], ] );
 
 DESCRIPTION
@@ -26,35 +29,38 @@ DESCRIPTION
 
 A thin wrapper around the [Valhalla API](https://valhalla.github.io/valhalla/api/).
 
-Locations are always given as a list of hashes with `lat` and `lon` keys. Other keys (e.g. `type`, `heading`) are passed through to Valhalla.
+For all the endpoints, pass `:raw` to get the raw response, otherwise the JSON is parsed. Errors are soft failures.
 
-Every method returns the parsed JSON response. Pass `:raw` to get the response body as a string instead. Requests that do not succeed return a `Failure`.
-
-Named arguments use kebab-case and correspond to the snake_case parameters in the Valhalla docs (e.g. `:costing-options` is `costing_options`).
-
-EXPORTS
-=======
-
-    use WebService::Valhalla 'vh';
-    use WebService::Valhalla 'vh', '-debug';        # log to stderr
-    use WebService::Valhalla 'vh', 'http://...';    # custom url
+Underscores are converted to dashes in the parameters (e.g. `:costing-options` is `costing_options`).
 
 ATTRIBUTES
 ==========
 
-  * `url` - base URL (default `https://valhalla1.openstreetmap.de`)
+  * `url` - base URL
 
 METHODS
 =======
+
+status
+------
+
+    v.status: :$verbose, :$raw;
+
+Send a request to /status See [Status API](https://valhalla.github.io/valhalla/api/status/api-reference/).
+
+request
+-------
+
+    v.request: $path, %payload, :$raw;
+
+Send a generic request to `$path` e.g. `'/route'`)
 
 route
 -----
 
     v.route: :@locations, :$costing, :%costing-options, :$units, :$language, :%date-time, :$raw;
 
-Directions between two or more locations. The route is in `<trip> `. `:units` and `:language` are sent as `directions_options`. Defaults: `costing` is `auto`, `units` is `kilometers`.
-
-[Route API](https://valhalla.github.io/valhalla/api/route/api-reference/)
+Get a route. See [Route API](https://valhalla.github.io/valhalla/api/route/api-reference/)
 
 isochrone
 ---------
@@ -62,41 +68,19 @@ isochrone
     v.isochrone: :@locations, :@time-minutes, :@colors, :$costing, :%costing-options,
                  :$denoise, :$generalize, :$polygons, :%date-time, :$raw;
 
-GeoJSON contours reachable within each of `:time-minutes`. `:colors` are hex colors without `#`, one per contour (cycled). Defaults: `costing` is `auto`, `denoise` is 1, `generalize` is 0, `polygons` is True, `date-time` is `%( type =` 0 )> (depart now).
-
-[Isochrone API](https://valhalla.github.io/valhalla/api/isochrone/api-reference/)
+Get an isochrone. See [Isochrone API](https://valhalla.github.io/valhalla/api/isochrone/api-reference/)
 
 sources-to-targets
 ------------------
 
     v.sources-to-targets: :@sources, :@targets, :$costing, :%costing-options, :$units, :%date-time, :$raw;
 
-Travel time and distance matrix. The matrix is in `<sources_to_targets> `.
-
-[Matrix API](https://valhalla.github.io/valhalla/api/matrix/api-reference/)
+Matrix of sources to targets, see [Matrix API](https://valhalla.github.io/valhalla/api/matrix/api-reference/)
 
 locate
 ------
 
     v.locate: :@locations, :$costing, :$verbose, :$raw;
 
-Snap locations to the road network. Returns one result per location.
-
-[Locate API](https://valhalla.github.io/valhalla/api/locate/api-reference/)
-
-status
-------
-
-    v.status: :$verbose, :$raw;
-
-Server version and available actions.
-
-[Status API](https://valhalla.github.io/valhalla/api/status/api-reference/)
-
-request
--------
-
-    v.request: $path, %payload, :$raw;
-
-POST `%payload` as JSON to `$path` (e.g. `'route'` or `'/route'`) and return the response. Use this for endpoints without a dedicated method.
+Snap locations to the road network. [Locate API](https://valhalla.github.io/valhalla/api/locate/api-reference/)
 

@@ -12,7 +12,7 @@ HTTP::Tiny.^find_method('post').wrap: -> |a {
 };
 
 my \v = WebService::Valhalla.new: url => 'http://example.test';
-my @locations = %( lat => '1', lon => '2', type => 'break' ),;
+my @locations = %( lat => 1, lon => 2, type => 'break' ),;
 my $res = v.isochrone: :@locations, time-minutes => [10, 20], colors => <aa bb>;
 is $res<type>, 'FeatureCollection', 'parsed response';
 is $args[1], 'http://example.test/isochrone', 'url';
