@@ -1,5 +1,6 @@
 #!/usr/bin/env raku
 use WebService::Valhalla;
+use Log::Async <debug color cli>;
 
 #| Print an isochrone GeoJSON for a lat/lon
 sub MAIN(
@@ -7,11 +8,9 @@ sub MAIN(
   :$times = '10,20',                #= comma-separated minutes
   :$url = 'https://valhalla1.openstreetmap.de',
   :$costing = 'auto',
-  Bool :$debug,
 ) {
   my ($lat, $lon) = $latlon.split(',');
   my \vh = WebService::Valhalla.new: :$url;
-  vh.logger.send-to: $*ERR if $debug;
   put vh.isochrone: locations => [ %( :$lat, :$lon ), ], :raw,
                     time-minutes => $times.split(','), :$costing,
                     colors => <ff0000 00aa00 0000ff>;

@@ -8,10 +8,8 @@ sub MAIN(
   :$url = 'https://valhalla1.openstreetmap.de',
   :$costing = 'auto',                 #= auto, bicycle, pedestrian, ...
   :$units = 'kilometers',             #= kilometers or miles
-  Bool :$debug,
 ) {
   my \vh = WebService::Valhalla.new: :$url;
-  vh.logger.send-to: $*ERR if $debug;
 
   my sub locs($list) {
     $list.split(';').map: -> $pair {

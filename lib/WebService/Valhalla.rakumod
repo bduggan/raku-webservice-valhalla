@@ -118,35 +118,35 @@ WebService::Valhalla - Interface to the Valhalla routing engine HTTP API
 This is a thin wrapper around the L<API|https://valhalla.github.io/valhalla/api/> for the
 L<Valhalla|https://github.com/valhalla/valhalla> routing engine.
 
-It has a generic C<request> method, and convenient methods for many endpoints.
+It has a generic C<request> method, and convenient methods for many endpoints. The
+complete parameter list is on the valhalla website, but we use dashes instead of
+underscores to be more raku-ish. (e.g. C<:costing-options> is C<costing_options>).
 
-Pass C<:raw> to get the raw response, otherwise the JSON is parsed.
-
+For all of the routes: pass C<:raw> to get the raw response (instead of parsing the json).
 Errors are soft failures.
-
-Underscores are converted to dashes in the parameters (e.g. C<:costing-options> is C<costing_options>).
 
 For debug output, add this to the top of a file:
 
   use Log::Async <debug>;
 
-=head1 ATTRIBUTES
-
-=item C<url> - base URL
-
 =head1 METHODS
 
-=head2 status
+=head1 new
 
-  v.status: :$verbose, :$raw;
-
-Send a request to C</status>. See L<Status API|https://valhalla.github.io/valhalla/api/status/api-reference/>.
+Constructor, the `url` attribute sets the valhalla endpoint.  The public demo instance is shown in the
+synopsis above.
 
 =head2 request
 
   v.request: $path, %payload, :$raw;
 
 Send a generic request to C<$path> e.g. C<'/route'>)
+
+=head2 status
+
+  v.status: :$verbose, :$raw;
+
+Get the status of the server. See L<Status API|https://valhalla.github.io/valhalla/api/status/api-reference/>.
 
 =head2 route
 
@@ -165,13 +165,28 @@ Get an isochrone.  See L<Isochrone API|https://valhalla.github.io/valhalla/api/i
 
   v.sources-to-targets: :@sources, :@targets, :$costing, :%costing-options, :$units, :%date-time, :$raw;
 
-Matrix of sources to targets, see L<Matrix API|https://valhalla.github.io/valhalla/api/matrix/api-reference/>
+Get a matrix of routes, times and distance from sources to targets, see L<Matrix API|https://valhalla.github.io/valhalla/api/matrix/api-reference/>
 
 =head2 locate
 
   v.locate: :@locations, :$costing, :$verbose, :$raw;
 
 Snap locations to the road network. L<Locate API|https://valhalla.github.io/valhalla/api/locate/api-reference/>
+
+=head1 EXAMPLES
+
+  use WebService::Valhalla;
+  my \vh = WebService::Valhalla.new: url => 'https://valhalla1.openstreetmap.de';
+  my @locations = %( lat => 39.95, lon => -75.16 ), %( lat => 40.71, lon => -74.00 );
+  my $res = vh.route: :@locations, :costing => 'auto', :units => 'miles';
+  for $res<trip><legs> -> $leg {
+    say "Leg from { $leg<summary> }";
+    for $leg<maneuvers> -> $man {
+        say "  { $man<narrative> } ({ $man<length> } miles)";
+    }
+  }
+
+For more directories look in the L<eg/|https://github.com/bduggan/raku-webservice-valhalla/tree/main/eg> directory.
 
 =head1 AUTHOR
 

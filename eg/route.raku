@@ -1,5 +1,6 @@
 #!/usr/bin/env raku
 use WebService::Valhalla;
+use Log::Async <debug>;
 
 #| Print driving directions between two lat/lon pairs
 sub MAIN(
@@ -10,7 +11,6 @@ sub MAIN(
   Bool :$debug,
 ) {
   my \vh = WebService::Valhalla.new: :$url;
-  if $debug { vh.logger.send-to: $*ERR }
 
   my @locations = ($from, $to).map: -> $pair {
     my ($lat, $lon) = $pair.split(',');
