@@ -186,7 +186,7 @@ Snap locations to the road network. L<Locate API|https://valhalla.github.io/valh
     }
   }
 
-For more directories look in the L<eg/|https://github.com/bduggan/raku-webservice-valhalla/tree/main/eg> directory.
+For more examples look in the L<eg/|https://github.com/bduggan/raku-webservice-valhalla/tree/main/eg> directory.
 
 =head1 AUTHOR
 

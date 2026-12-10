@@ -102,7 +102,7 @@ EXAMPLES
       }
     }
 
-For more directories look in the [eg/](https://github.com/bduggan/raku-webservice-valhalla/tree/main/eg) directory.
+For more examples look in the [eg/](https://github.com/bduggan/raku-webservice-valhalla/tree/main/eg) directory.
 
 AUTHOR
 ======
