@@ -1,0 +1,16 @@
+#!raku
+use Test;
+use HTTP::Tiny;
+use WebService::Valhalla 'vh', { url => 'http://example.test' };
+plan 4;
+
+my $args;
+HTTP::Tiny.^find_method('post').wrap: -> |a {
+  $args = a;
+  { content => '{"ok":true}'.encode, status => 200 }
+};
+
+isa-ok vh, WebService::Valhalla, 'use with a name exports an object';
+is vh.url, 'http://example.test', 'hash is passed to the constructor';
+ok vh.status<ok>, 'exported object is usable';
+is $args[1], 'http://example.test/status', 'request goes to the configured url';
