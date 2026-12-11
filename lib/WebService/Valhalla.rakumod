@@ -2,11 +2,12 @@
 
 class X::WebService::Valhalla::Exception is Exception {
   has $.error;
-  has $.error_code,
+  has $.error_code;
   has $.status;
   has $.status_code;
   method message {
-    "$.status ($.status_code), error: $.error (code $.error_code)"
+    return "$.status ($.status_code), error: $.error (code $.error_code)" if defined($.error);
+    "$.status ($.status_code)";
   }
 }
 
@@ -33,7 +34,7 @@ method request($path, %payload = %(), Bool :$raw) {
   my $body = $response<content>.decode;
   unless $response<status> == 200 {
     warning "request failed $response<status> $response<reason> $body";
-    my %e = try from-json($body) // %( error => $body );
+    my %e = (try from-json $body) // %( error => $body );
     fail X::WebService::Valhalla::Exception.new( |%e );
   }
   $raw ?? $body !! from-json $body;
@@ -127,6 +128,7 @@ WebService::Valhalla - Interface to the Valhalla routing engine HTTP API
 
   # Handle failures
   my $route = vh.route: :@locations, costing => 'auto' orelse say .exception;
+  say $route<trip><summary>;
 
   # or catch excpetions
   my $route = try vh.route: :@locations, costing => 'auto';

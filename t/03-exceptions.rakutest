@@ -1,0 +1,34 @@
+#!raku
+use Test;
+use HTTP::Tiny;
+use WebService::Valhalla;
+plan 10;
+
+my $response;
+HTTP::Tiny.^find_method('post').wrap: -> |a { $response };
+
+my \v = WebService::Valhalla.new: url => 'http://example.test';
+my @locations = %( lat => 1, lon => 2 ),;
+
+$response = {
+  status => 400, reason => 'Bad Request',
+  content => '{"error_code":171,"error":"No suitable edges near location","status_code":400,"status":"Bad Request"}'.encode,
+};
+
+my $res = v.route: :@locations;
+isa-ok $res, Failure, 'non-200 returns a Failure';
+isa-ok $res.exception, X::WebService::Valhalla::Exception, 'with a Valhalla exception';
+is $res.exception.error, 'No suitable edges near location', 'error';
+is $res.exception.error_code, 171, 'error_code';
+is $res.exception.status_code, 400, 'status_code';
+is $res.exception.message, 'Bad Request (400), error: No suitable edges near location (code 171)', 'message';
+
+my $routed = try v.route: :@locations;
+isa-ok $!, X::WebService::Valhalla::Exception, 'try catches it';
+is $!.error_code, 171, 'attributes available from $!';
+
+my $handled = (v.route(:@locations) orelse .exception.error);
+is $handled,'No suitable edges near location', 'orelse gets the exception';
+
+$response = { status => 200, content => '{"ok":true}'.encode };
+ok v.status<ok>, 'success is not a failure';
