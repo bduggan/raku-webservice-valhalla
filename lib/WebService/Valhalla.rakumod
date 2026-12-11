@@ -112,9 +112,7 @@ WebService::Valhalla - Interface to the Valhalla routing engine HTTP API
 
 =head1 SYNOPSIS
 
-  use WebService::Valhalla;
-
-  my \v = WebService::Valhalla.new: url => 'https://valhalla1.openstreetmap.de';
+  use WebService::Valhalla 'vh', { url => 'https://valhalla1.openstreetmap.de' };
 
   my @locations = %( lat => 39.95, lon => -75.16 ), %( lat => 40.71, lon => -74.00 );
 
@@ -163,8 +161,16 @@ For debug output, add this to the top of a file:
 
 =head1 new
 
-Constructor, the `url` attribute sets the valhalla endpoint.  The public demo instance is shown in the
-synopsis above.
+Constructor, the `url` attribute sets the valhalla endpoint.  To build an object when
+using this module, send a hash as the second argument, and it will be passed to the
+constructor, i.e.
+  
+  use WebService::Valhalla 'vh', { url => 'https://valhalla1.openstreetmap.de' };
+
+is the same as
+
+  use WebService::Valhalla;
+  my \vh = WebService::Valhalla.new: url => 'https://valhalla1.openstreetmap.de';
 
 =head2 request
 
@@ -226,8 +232,8 @@ Brian Duggan
 
 }
 
-sub EXPORT($name = Nil, %args = ()) {
+sub EXPORT($name = Nil, $args = Nil) {
   return %( ) without $name;
-  my $obj = WebService::Valhalla.new(|%args);
+  my $obj = WebService::Valhalla.new(|%$args);
   %( $name => $obj );
 }
