@@ -26,7 +26,7 @@ SYNOPSIS
     my $route = vh.route: :@locations, costing => 'auto' orelse say .exception;
     say $route<trip><summary>;
 
-    # or catch excpetions
+    # or catch exceptions
     my $route = try vh.route: :@locations, costing => 'auto';
     say .error with $!;
 
