@@ -1,6 +1,16 @@
 #!raku
 
-unit class WebService::Valhalla;
+class X::WebService::Valhalla::Exception is Exception {
+  has $.error;
+  has $.error_code,
+  has $.status;
+  has $.status_code;
+  method message {
+    "$.status ($.status_code), error: $.error (code $.error_code)"
+  }
+}
+
+class WebService::Valhalla {
 
 use HTTP::Tiny;
 use Log::Async;
@@ -21,7 +31,11 @@ method request($path, %payload = %(), Bool :$raw) {
   my $response = $.ua.post: $url, :$content;
   debug "time taken: { now - $start } seconds";
   my $body = $response<content>.decode;
-  fail "Request failed: $response<status> $response<reason> $body" unless $response<status> == 200;
+  unless $response<status> == 200 {
+    warning "request failed $response<status> $response<reason> $body";
+    my %e = try from-json($body) // %( error => $body );
+    fail X::WebService::Valhalla::Exception.new( |%e );
+  }
   $raw ?? $body !! from-json $body;
 }
 
@@ -113,6 +127,13 @@ WebService::Valhalla - Interface to the Valhalla routing engine HTTP API
   # any endpoint
   my $heights = v.request: 'height', %( shape => [ @locations[0], ] );
 
+  # Handle failures
+  my $route = vh.route: :@locations, costing => 'auto' orelse say .exception;
+
+  # or catch excpetions
+  my $route = try vh.route: :@locations, costing => 'auto';
+  say .error with $!;
+
 =head1 DESCRIPTION
 
 This is a thin wrapper around the L<API|https://valhalla.github.io/valhalla/api/> for the
@@ -193,3 +214,11 @@ For more examples look in the L<eg/|https://github.com/bduggan/raku-webservice-v
 Brian Duggan
 
 =end pod
+
+}
+
+sub EXPORT($name = Nil, %args = ()) {
+  return %( ) without $name;
+  my $obj = WebService::Valhalla.new(|%args);
+  %( $name => $obj );
+}
