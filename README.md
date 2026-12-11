@@ -24,6 +24,13 @@ SYNOPSIS
     # any endpoint
     my $heights = v.request: 'height', %( shape => [ @locations[0], ] );
 
+    # Handle failures
+    my $route = vh.route: :@locations, costing => 'auto' orelse say .exception;
+
+    # or catch excpetions
+    my $route = try vh.route: :@locations, costing => 'auto';
+    say .error with $!;
+
 DESCRIPTION
 ===========
 
@@ -31,7 +38,16 @@ This is a thin wrapper around the [API](https://valhalla.github.io/valhalla/api/
 
 It has a generic `request` method, and convenient methods for many endpoints. The complete parameter list is on the valhalla website, but we use dashes instead of underscores to be more raku-ish. (e.g. `:costing-options` is `costing_options`).
 
-For all of the routes: pass `:raw` to get the raw response (instead of parsing the json). Errors are soft failures.
+For all of the routes: pass `:raw` to get the raw response (instead of parsing the json).
+
+Errors are soft failures, and throw an `X::WebService::Valhalla::Exception` object which has these attributes:
+
+    error
+    error_code
+    status
+    status_code
+
+The first two are valhalla-specific, the second two relate to the HTTP request.
 
 For debug output, add this to the top of a file:
 
