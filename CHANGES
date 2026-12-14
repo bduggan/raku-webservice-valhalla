@@ -1,3 +1,8 @@
+0.0.3 2026-12-14
+  - add source to meta
+  - send 'use' args to constructor for a singleton
+  - update error handling
+
 0.0.2 2026-12-10
   - update docs, fix examples
 
