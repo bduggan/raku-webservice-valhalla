@@ -2,7 +2,7 @@
 use Test;
 use HTTP::Tiny;
 use WebService::Valhalla;
-plan 10;
+plan 12;
 
 my $response;
 HTTP::Tiny.^find_method('post').wrap: -> |a { $response };
@@ -29,6 +29,11 @@ is $!.error_code, 171, 'attributes available from $!';
 
 my $handled = (v.route(:@locations) orelse .exception.error);
 is $handled,'No suitable edges near location', 'orelse gets the exception';
+
+$response = { status => 502, reason => 'Bad Gateway', content => '<html>'.encode };
+$res = v.route: :@locations;
+is $res.exception.status_code, 502, 'status_code when the body is not json';
+is $res.exception.message, 'Bad Gateway (502), error: <html>', 'and message';
 
 $response = { status => 200, content => '{"ok":true}'.encode };
 ok v.status<ok>, 'success is not a failure';

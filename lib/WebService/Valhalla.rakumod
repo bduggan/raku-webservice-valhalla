@@ -6,9 +6,12 @@ class X::WebService::Valhalla::Exception is Exception {
   has $.status;
   has $.status_code;
   method message {
-    return "$.status ($.status_code), error: $.error (code $.error_code)" if defined($.error);
-    "$.status ($.status_code)";
+    my $message = "$.status ($.status_code)";
+    $message ~= ", error: $_" with $.error;
+    $message ~= " (code $_)" with $.error_code;
+    $message
   }
+  method Str { self.message }
 }
 
 class WebService::Valhalla {
@@ -35,6 +38,8 @@ method request($path, %payload = %(), Bool :$raw) {
   unless $response<status> == 200 {
     warning "request failed $response<status> $response<reason> $body";
     my %e = (try from-json $body) // %( error => $body );
+    %e<status>      //= $response<reason>;
+    %e<status_code> //= $response<status>;
     fail X::WebService::Valhalla::Exception.new( |%e );
   }
   $raw ?? $body !! from-json $body;
